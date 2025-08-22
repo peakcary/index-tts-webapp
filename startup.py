@@ -89,7 +89,7 @@ def start_server():
         backend_path = Path("backend")
         os.chdir(backend_path)
         
-        print("启动地址: http://localhost:8000")
+        print("启动地址: http://localhost:8890")
         print("按Ctrl+C停止服务\n")
         print("="*50)
         

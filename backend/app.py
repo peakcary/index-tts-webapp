@@ -16,8 +16,15 @@ tts_service = TTSService()
 
 # 配置目录
 UPLOAD_DIR = "uploads"
-OUTPUT_DIR = "outputs"
+OUTPUT_DIR = "outputs" 
 FRONTEND_DIR = "../frontend"
+
+# 使用绝对路径
+import os
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_DIR = os.path.join(BASE_DIR, UPLOAD_DIR)
+OUTPUT_DIR = os.path.join(BASE_DIR, OUTPUT_DIR)
+FRONTEND_DIR = os.path.join(BASE_DIR, FRONTEND_DIR)
 
 # 确保目录存在
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -26,6 +33,7 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 app.mount("/outputs", StaticFiles(directory=OUTPUT_DIR), name="outputs")
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 @app.on_event("startup")
 async def startup_event():
@@ -42,12 +50,34 @@ async def read_root():
     except FileNotFoundError:
         return HTMLResponse(content="<h1>Frontend not found</h1>", status_code=404)
 
+@app.get("/test_synthesis.html", response_class=HTMLResponse)
+async def test_synthesis_page():
+    """返回语音合成测试页面"""
+    try:
+        with open("../test_synthesis.html", "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), status_code=200)
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Test page not found</h1>", status_code=404)
+
+@app.get("/mobile_test.html", response_class=HTMLResponse)  
+async def mobile_test_page():
+    """返回移动端测试页面"""
+    try:
+        with open("../mobile_test.html", "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), status_code=200)
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Mobile test page not found</h1>", status_code=404)
+
 @app.post("/api/upload-audio")
 async def upload_audio(file: UploadFile = File(...)):
     """上传参考音频文件"""
     try:
-        # 检查文件类型
-        if not file.content_type.startswith("audio/"):
+        # 检查文件类型（更宽松的检查）
+        allowed_extensions = {'.wav', '.mp3', '.flac', '.webm', '.ogg', '.m4a'}
+        file_extension = os.path.splitext(file.filename.lower())[1] if file.filename else ''
+        
+        if not file.content_type.startswith("audio/") and file_extension not in allowed_extensions:
+            print(f"File rejection: content_type={file.content_type}, extension={file_extension}")
             raise HTTPException(status_code=400, detail="Please upload an audio file")
         
         # 生成唯一文件名
@@ -92,16 +122,28 @@ async def synthesize_speech(
         if not os.path.exists(reference_audio_path):
             raise HTTPException(status_code=404, detail="Reference audio not found")
         
+        print(f"Processing synthesis request: text='{text[:50]}...', language={language}, file_id={file_id}")
+        
         # 预处理音频
-        processed_audio = tts_service.preprocess_audio(reference_audio_path)
+        try:
+            processed_audio = tts_service.preprocess_audio(reference_audio_path)
+            print(f"Audio preprocessing completed: {processed_audio}")
+        except Exception as e:
+            print(f"Audio preprocessing failed: {e}")
+            raise HTTPException(status_code=400, detail=f"Audio preprocessing failed: {str(e)}")
         
         # 合成语音
-        output_path = tts_service.synthesize_speech(
-            text=text,
-            reference_audio=processed_audio,
-            language=language,
-            output_dir=OUTPUT_DIR
-        )
+        try:
+            output_path = tts_service.synthesize_speech(
+                text=text,
+                reference_audio=processed_audio,
+                language=language,
+                output_dir=OUTPUT_DIR
+            )
+            print(f"Speech synthesis completed: {output_path}")
+        except Exception as e:
+            print(f"Speech synthesis failed: {e}")
+            raise HTTPException(status_code=500, detail=f"Speech synthesis failed: {str(e)}")
         
         # 获取生成音频的信息
         output_filename = os.path.basename(output_path)
@@ -163,5 +205,5 @@ async def cleanup_files():
 
 if __name__ == "__main__":
     print("Starting Index-TTS Web Application...")
-    print("Access the application at: http://localhost:8000")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print("Access the application at: http://localhost:8890")
+    uvicorn.run(app, host="0.0.0.0", port=8890)

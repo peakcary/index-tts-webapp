@@ -146,11 +146,11 @@ if __name__ == "__main__":
     print("=" * 40)
     print("📝 当前运行在演示模式")
     print("🔄 语音合成功能会返回原始音频文件")
-    print("🚀 启动地址: http://localhost:8000")
+    print("🚀 启动地址: http://localhost:8890")
     print("📋 按Ctrl+C停止服务")
     print("=" * 40)
     
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8890)
 '''
     
     # 写入简化后端文件

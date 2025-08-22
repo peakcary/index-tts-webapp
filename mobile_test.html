@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>移动端兼容性测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .test-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+            min-height: 48px;
+            transition: all 0.3s ease;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .status {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .visualizer {
+            height: 60px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .bar {
+            width: 3px;
+            background: white;
+            margin: 0 1px;
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 移动端功能测试</h1>
+        
+        <div class="test-section">
+            <h3>📱 设备检测</h3>
+            <div class="status" id="deviceInfo">检测中...</div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🎤 录音功能测试</h3>
+            <button class="btn" id="testRecordBtn">开始录音测试</button>
+            <div class="status" id="recordStatus">等待测试</div>
+            <div class="visualizer" id="visualizer" style="display: none;"></div>
+            <audio controls id="testAudio" style="width: 100%; margin-top: 10px; display: none;"></audio>
+        </div>
+        
+        <div class="test-section">
+            <h3>📝 输入测试</h3>
+            <input type="text" placeholder="测试输入框聚焦" id="testInput">
+            <textarea placeholder="测试多行输入" rows="3" style="margin-top: 10px;"></textarea>
+        </div>
+        
+        <div class="test-section">
+            <h3>🎯 触摸反馈测试</h3>
+            <button class="btn">普通按钮</button>
+            <button class="btn" style="background: #dc3545;">红色按钮</button>
+            <button class="btn" style="background: #ffc107; color: #333;">黄色按钮</button>
+        </div>
+        
+        <div class="test-section">
+            <h3>📊 测试结果</h3>
+            <div class="status" id="testResults">
+                <div>✅ 页面加载: 成功</div>
+                <div id="recordResult">⏳ 录音功能: 待测试</div>
+                <div id="touchResult">⏳ 触摸反馈: 待测试</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 设备信息检测
+        function detectDevice() {
+            const deviceInfo = document.getElementById('deviceInfo');
+            const userAgent = navigator.userAgent;
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
+            const isIOS = /iPad|iPhone|iPod/.test(userAgent);
+            const isAndroid = /Android/.test(userAgent);
+            
+            let info = `
+设备类型: ${isMobile ? '移动设备' : '桌面设备'}
+系统: ${isIOS ? 'iOS' : isAndroid ? 'Android' : '其他'}
+屏幕: ${window.screen.width}x${window.screen.height}
+视窗: ${window.innerWidth}x${window.innerHeight}
+User Agent: ${userAgent.substring(0, 50)}...
+            `;
+            
+            deviceInfo.innerHTML = info.replace(/\n/g, '<br>');
+        }
+        
+        // 录音功能测试
+        let mediaRecorder = null;
+        let isRecording = false;
+        let audioChunks = [];
+        
+        document.getElementById('testRecordBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('testRecordBtn');
+            const status = document.getElementById('recordStatus');
+            const visualizer = document.getElementById('visualizer');
+            const audio = document.getElementById('testAudio');
+            
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    
+                    mediaRecorder.ondataavailable = (event) => {
+                        audioChunks.push(event.data);
+                    };
+                    
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        audio.src = audioUrl;
+                        audio.style.display = 'block';
+                        
+                        // 停止所有音轨
+                        stream.getTracks().forEach(track => track.stop());
+                        
+                        document.getElementById('recordResult').innerHTML = '✅ 录音功能: 成功';
+                    };
+                    
+                    mediaRecorder.start();
+                    isRecording = true;
+                    
+                    btn.textContent = '停止录音';
+                    btn.style.background = '#dc3545';
+                    status.textContent = '录音中... 请说话测试';
+                    
+                    // 显示简单可视化
+                    visualizer.style.display = 'flex';
+                    for (let i = 0; i < 20; i++) {
+                        const bar = document.createElement('div');
+                        bar.className = 'bar';
+                        bar.style.height = '10px';
+                        visualizer.appendChild(bar);
+                    }
+                    
+                    // 简单动画
+                    const bars = visualizer.querySelectorAll('.bar');
+                    const animateInterval = setInterval(() => {
+                        if (!isRecording) {
+                            clearInterval(animateInterval);
+                            return;
+                        }
+                        bars.forEach((bar, index) => {
+                            const height = Math.random() * 40 + 5;
+                            bar.style.height = height + 'px';
+                        });
+                    }, 100);
+                    
+                } catch (error) {
+                    status.textContent = `录音失败: ${error.message}`;
+                    document.getElementById('recordResult').innerHTML = '❌ 录音功能: 失败';
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                btn.textContent = '开始录音测试';
+                btn.style.background = '#28a745';
+                status.textContent = '录音完成，正在处理...';
+                visualizer.style.display = 'none';
+            }
+        });
+        
+        // 触摸反馈测试
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach(btn => {
+            btn.addEventListener('touchstart', () => {
+                document.getElementById('touchResult').innerHTML = '✅ 触摸反馈: 成功';
+            });
+        });
+        
+        // 输入框聚焦优化测试
+        document.getElementById('testInput').addEventListener('focus', () => {
+            setTimeout(() => {
+                document.getElementById('testInput').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center' 
+                });
+            }, 300);
+        });
+        
+        // 初始化
+        detectDevice();
+    </script>
+</body>
+</html>

@@ -5,3 +5,14 @@ aiofiles
 librosa
 soundfile
 numpy
+pydub
+scipy
+torch
+torchaudio
+transformers
+accelerate
+safetensors
+huggingface_hub
+TTS
+bark
+edge-tts

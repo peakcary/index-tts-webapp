@@ -483,14 +483,158 @@ body {
     color: #333;
 }
 
+/* 录音功能样式 */
+.recording-section {
+    background: #fff3cd;
+    border: 2px solid #ffeaa7;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.recording-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+.record-btn {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: none;
+    font-size: 2em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.record-btn.start {
+    background: #dc3545;
+    color: white;
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
+}
+
+.record-btn.start:hover {
+    background: #c82333;
+    transform: scale(1.1);
+}
+
+.record-btn.stop {
+    background: #6c757d;
+    color: white;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.recording-status {
+    font-size: 1.1em;
+    font-weight: 600;
+    margin: 10px 0;
+}
+
+.recording-status.active {
+    color: #dc3545;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.5; }
+}
+
+.recording-timer {
+    font-family: 'Courier New', monospace;
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #333;
+    margin: 10px 0;
+}
+
+.recording-tips {
+    font-size: 0.9em;
+    color: #6c757d;
+    margin-top: 15px;
+    line-height: 1.4;
+}
+
+/* 音频波形可视化 */
+.audio-visualizer {
+    height: 60px;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 8px;
+    margin: 15px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.visualizer-bar {
+    width: 3px;
+    background: #667eea;
+    margin: 0 1px;
+    border-radius: 2px;
+    transition: height 0.1s ease;
+}
+
+/* 切换按钮组 */
+.input-toggle {
+    display: flex;
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+}
+
+.toggle-btn {
+    flex: 1;
+    padding: 12px 20px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.toggle-btn.active {
+    background: white;
+    color: #667eea;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.toggle-btn:not(.active) {
+    color: #6c757d;
+}
+
+.toggle-btn:not(.active):hover {
+    background: rgba(255,255,255,0.5);
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
     .container {
-        padding: 15px;
+        padding: 10px;
     }
     
     .header h1 {
-        font-size: 2em;
+        font-size: 1.8em;
+    }
+    
+    .subtitle {
+        font-size: 1em;
     }
     
     .upload-section,
@@ -498,14 +642,20 @@ body {
     .action-section,
     .result-section {
         padding: 20px;
+        margin-bottom: 20px;
     }
     
     .upload-area {
-        padding: 30px 20px;
+        padding: 25px 15px;
+    }
+    
+    .upload-icon {
+        font-size: 2.5em;
     }
     
     .info-grid {
         grid-template-columns: 1fr;
+        gap: 10px;
     }
     
     .result-actions {
@@ -514,6 +664,7 @@ body {
     
     .result-actions .btn {
         width: 100%;
+        margin-bottom: 10px;
     }
     
     .footer-links {
@@ -522,11 +673,84 @@ body {
     }
     
     .modal-content {
-        margin: 20px;
+        margin: 10px;
+        width: calc(100% - 20px);
     }
     
     .modal-header,
     .modal-body {
         padding: 20px;
+    }
+    
+    .recording-controls {
+        flex-direction: column;
+    }
+    
+    .record-btn {
+        width: 100px;
+        height: 100px;
+        font-size: 2.5em;
+    }
+    
+    .input-toggle {
+        flex-direction: column;
+    }
+    
+    .toggle-btn {
+        margin-bottom: 4px;
+    }
+    
+    /* 移动端优化 */
+    #inputText {
+        font-size: 16px; /* 防止iOS自动缩放 */
+        min-height: 100px;
+    }
+    
+    .btn {
+        padding: 18px 25px;
+        font-size: 16px;
+        min-height: 48px; /* 符合移动端触摸标准 */
+    }
+    
+    .audio-player {
+        height: 50px; /* 增大移动端播放控件 */
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 8px;
+    }
+    
+    .header {
+        margin-bottom: 30px;
+    }
+    
+    .header h1 {
+        font-size: 1.6em;
+    }
+    
+    .main-content {
+        gap: 20px;
+    }
+    
+    .upload-section,
+    .text-section,
+    .action-section,
+    .result-section {
+        padding: 15px;
+    }
+    
+    .upload-area {
+        padding: 20px 10px;
+    }
+    
+    .options {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .option-label {
+        justify-content: space-between;
     }
 }

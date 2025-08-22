@@ -26,6 +26,7 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 app.mount("/outputs", StaticFiles(directory=OUTPUT_DIR), name="outputs")
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 @app.on_event("startup")
 async def startup_event():
@@ -171,7 +172,7 @@ if __name__ == "__main__":
     print("=" * 40)
     print("📝 当前运行模式: 演示模式")
     print("🔄 语音合成将使用参考音频作为输出")
-    print("🌐 访问地址: http://localhost:8000")
+    print("🌐 访问地址: http://localhost:8890")
     print("📋 按 Ctrl+C 停止服务")
     print("=" * 40)
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8890)

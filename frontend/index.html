@@ -2,20 +2,31 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Index-TTS 在线语音合成</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>在线语音合成</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <div class="container">
         <header class="header">
-            <h1>🎤 Index-TTS 语音合成平台</h1>
+            <h1>🎤 语音合成平台</h1>
             <p class="subtitle">基于零样本声音克隆的智能语音合成</p>
         </header>
 
         <main class="main-content">
             <div class="upload-section">
-                <h2>📁 上传参考语音</h2>
+                <h2>📁 获取参考语音</h2>
+                
+                <!-- 输入方式切换 -->
+                <div class="input-toggle">
+                    <button class="toggle-btn active" id="uploadToggle">📁 上传文件</button>
+                    <button class="toggle-btn" id="recordToggle">🎤 实时录音</button>
+                </div>
+                
+                <!-- 上传文件区域 -->
                 <div class="upload-area" id="uploadArea">
                     <div class="upload-placeholder">
                         <span class="upload-icon">🎵</span>
@@ -23,6 +34,38 @@
                         <p class="upload-hint">支持 WAV、MP3 格式，建议时长3-10秒</p>
                     </div>
                     <input type="file" id="audioFile" accept="audio/*" hidden>
+                </div>
+                
+                <!-- 录音区域 -->
+                <div class="recording-section" id="recordingSection" style="display: none;">
+                    <h3>🎤 录制参考语音</h3>
+                    <div class="recording-controls">
+                        <button class="record-btn start" id="recordBtn">🎤</button>
+                        <div class="recording-info">
+                            <div class="recording-status" id="recordingStatus">准备就绪</div>
+                            <div class="recording-timer" id="recordingTimer">00:00</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 音频可视化 -->
+                    <div class="audio-visualizer" id="audioVisualizer" style="display: none;">
+                        <!-- 动态生成音频条 -->
+                    </div>
+                    
+                    <div class="recording-tips">
+                        💡 点击麦克风开始录音，建议录制3-10秒清晰语音<br>
+                        🔇 请在安静环境下录制，避免背景噪音
+                    </div>
+                    
+                    <!-- 录音预览 -->
+                    <div id="recordingPreview" style="display: none;">
+                        <h4>🎵 录音预览</h4>
+                        <audio controls class="audio-player" id="recordedAudio"></audio>
+                        <div style="margin-top: 10px;">
+                            <button class="btn btn-secondary" id="useRecording">✅ 使用此录音</button>
+                            <button class="btn btn-ghost" id="reRecord">🔄 重新录制</button>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="audio-info" id="audioInfo" style="display: none;">

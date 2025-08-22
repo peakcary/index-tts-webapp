@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音合成测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover { background: #0056b3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .error { color: #dc3545; background: #f8d7da; padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .success { color: #155724; background: #d4edda; padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .log { background: #f8f9fa; padding: 10px; border-radius: 4px; margin: 10px 0; font-family: monospace; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+        input, textarea, select { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        audio { width: 100%; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔧 语音合成功能测试</h1>
+    
+    <!-- 1. 服务器状态检查 -->
+    <div class="section">
+        <h3>1. 服务器状态</h3>
+        <button class="btn" onclick="checkServerHealth()">检查服务器</button>
+        <div id="serverStatus"></div>
+    </div>
+    
+    <!-- 2. 文件上传测试 -->
+    <div class="section">
+        <h3>2. 文件上传测试</h3>
+        <input type="file" id="audioFile" accept="audio/*">
+        <button class="btn" onclick="testUpload()">上传文件</button>
+        <div id="uploadStatus"></div>
+        <audio id="uploadedAudio" controls style="display: none;"></audio>
+    </div>
+    
+    <!-- 3. 语音合成测试 -->
+    <div class="section">
+        <h3>3. 语音合成测试</h3>
+        <div>
+            <label>合成文本:</label>
+            <textarea id="synthesisText" placeholder="输入要合成的文本...">你好，这是一个语音合成测试。</textarea>
+        </div>
+        <div>
+            <label>语言:</label>
+            <select id="language">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+        <button class="btn" onclick="testSynthesis()" id="synthesisBtn" disabled>开始合成</button>
+        <div id="synthesisStatus"></div>
+        <audio id="synthesisResult" controls style="display: none;"></audio>
+    </div>
+    
+    <!-- 4. 调试日志 -->
+    <div class="section">
+        <h3>4. 调试日志</h3>
+        <button class="btn" onclick="clearLog()">清空日志</button>
+        <div id="debugLog" class="log"></div>
+    </div>
+
+    <script>
+        let currentFileId = null;
+        
+        function log(message) {
+            const logDiv = document.getElementById('debugLog');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.textContent += `[${timestamp}] ${message}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        function showStatus(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="${isError ? 'error' : 'success'}">${message}</div>`;
+        }
+        
+        function clearLog() {
+            document.getElementById('debugLog').textContent = '';
+        }
+        
+        async function checkServerHealth() {
+            log('检查服务器健康状态...');
+            try {
+                const response = await fetch('/api/health');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus('serverStatus', `服务器正常运行<br>状态: ${result.status}<br>模型加载: ${result.model_loaded ? '是' : '否'}<br>设备: ${result.device}`);
+                    log(`服务器健康检查成功: ${JSON.stringify(result)}`);
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                showStatus('serverStatus', `服务器连接失败: ${error.message}`, true);
+                log(`服务器健康检查失败: ${error.message}`);
+            }
+        }
+        
+        async function testUpload() {
+            const fileInput = document.getElementById('audioFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showStatus('uploadStatus', '请选择音频文件', true);
+                return;
+            }
+            
+            log(`开始上传文件: ${file.name} (${file.size} bytes)`);
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch('/api/upload-audio', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    currentFileId = result.file_id;
+                    showStatus('uploadStatus', `文件上传成功<br>文件ID: ${result.file_id}<br>原始文件名: ${result.filename}`);
+                    
+                    // 显示上传的音频
+                    const audio = document.getElementById('uploadedAudio');
+                    audio.src = `/uploads/${result.file_id}`;
+                    audio.style.display = 'block';
+                    
+                    // 启用合成按钮
+                    document.getElementById('synthesisBtn').disabled = false;
+                    
+                    log(`文件上传成功: ${JSON.stringify(result)}`);
+                } else {
+                    throw new Error(result.detail || '上传失败');
+                }
+            } catch (error) {
+                showStatus('uploadStatus', `文件上传失败: ${error.message}`, true);
+                log(`文件上传失败: ${error.message}`);
+            }
+        }
+        
+        async function testSynthesis() {
+            if (!currentFileId) {
+                showStatus('synthesisStatus', '请先上传参考音频文件', true);
+                return;
+            }
+            
+            const text = document.getElementById('synthesisText').value.trim();
+            const language = document.getElementById('language').value;
+            
+            if (!text) {
+                showStatus('synthesisStatus', '请输入要合成的文本', true);
+                return;
+            }
+            
+            log(`开始语音合成: text="${text}", language=${language}, file_id=${currentFileId}`);
+            
+            const btn = document.getElementById('synthesisBtn');
+            btn.disabled = true;
+            btn.textContent = '合成中...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('text', text);
+                formData.append('file_id', currentFileId);
+                formData.append('language', language);
+                
+                const response = await fetch('/api/synthesize', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    showStatus('synthesisStatus', `语音合成成功<br>音频文件: ${result.filename}<br>时长: ${result.audio_info?.duration || 'N/A'}秒`);
+                    
+                    // 播放合成结果
+                    const audio = document.getElementById('synthesisResult');
+                    audio.src = result.audio_url;
+                    audio.style.display = 'block';
+                    
+                    log(`语音合成成功: ${JSON.stringify(result)}`);
+                } else {
+                    throw new Error(result.detail || '合成失败');
+                }
+            } catch (error) {
+                showStatus('synthesisStatus', `语音合成失败: ${error.message}`, true);
+                log(`语音合成失败: ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '开始合成';
+            }
+        }
+        
+        // 页面加载后自动检查服务器
+        window.addEventListener('load', () => {
+            log('页面加载完成');
+            checkServerHealth();
+        });
+    </script>
+</body>
+</html>
